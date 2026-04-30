@@ -3,10 +3,12 @@ const router = express.Router();
 
 const {
   addMenuItem,
-  getMenuItems
+  getMenu,
+  deleteMenuItem
 } = require("../controllers/menuController");
 
 router.post("/add", addMenuItem);
-router.get("/all", getMenuItems);
+router.get("/", getMenu);
+router.delete("/:id", deleteMenuItem);
 
 module.exports = router;
