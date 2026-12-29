@@ -101,6 +101,79 @@ function Orders() {
     return STEPS.indexOf(status);
   };
 
+  const printInvoice = (order) => {
+    const win = window.open("", "_blank", "width=720,height=600");
+    if (!win) {
+      showToast("Please allow popups to print the invoice", "error");
+      return;
+    }
+    const rows = order.items
+      .map(
+        (it) => `
+          <tr>
+            <td>${it.foodName}</td>
+            <td style="text-align:center">${it.quantity}</td>
+            <td style="text-align:right">₹${it.price}</td>
+            <td style="text-align:right">₹${it.price * it.quantity}</td>
+          </tr>`
+      )
+      .join("");
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Invoice ${order.orderNumber} — Spice Craft</title>
+          <style>
+            body { font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #1e1b18; max-width: 640px; margin: auto; }
+            .head { display: flex; justify-content: space-between; border-bottom: 2px solid #c84b31; padding-bottom: 12px; margin-bottom: 20px; }
+            h1 { margin: 0; color: #c84b31; font-size: 22px; }
+            .meta { font-size: 13px; color: #665e55; margin-top: 4px; }
+            table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+            th, td { padding: 10px 8px; border-bottom: 1px solid #e6dfd4; text-align: left; }
+            th { background: #faf7f2; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+            .totals { margin-left: auto; width: 240px; font-size: 14px; }
+            .totals div { display: flex; justify-content: space-between; padding: 4px 0; }
+            .totals .grand { font-weight: 700; font-size: 16px; border-top: 1px solid #1e1b18; margin-top: 6px; padding-top: 8px; }
+            .footer { margin-top: 32px; text-align: center; font-size: 12px; color: #665e55; }
+          </style>
+        </head>
+        <body>
+          <div class="head">
+            <div>
+              <h1>Spice Craft</h1>
+              <div class="meta">42 Anna Nagar East, Chennai • +91 98765 43210</div>
+            </div>
+            <div style="text-align:right">
+              <strong>${order.orderNumber}</strong>
+              <div class="meta">${new Date(order.createdAt).toLocaleString()}</div>
+            </div>
+          </div>
+          <div class="meta">
+            <strong>Customer:</strong> ${order.customerName || "Guest"}<br/>
+            <strong>Order Type:</strong> ${order.orderType.toUpperCase()} •
+            <strong>Payment:</strong> ${order.paymentMethod.toUpperCase()} (${order.paymentStatus}) •
+            <strong>Status:</strong> ${order.status}
+          </div>
+          <table>
+            <thead>
+              <tr><th>Dish</th><th style="text-align:center">Qty</th><th style="text-align:right">Price</th><th style="text-align:right">Amount</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div class="totals">
+            <div><span>Subtotal</span><span>₹${order.subtotal}</span></div>
+            <div><span>GST (5%)</span><span>₹${order.tax}</span></div>
+            <div class="grand"><span>Total</span><span>₹${order.total}</span></div>
+          </div>
+          <div class="footer">Thank you for dining with Spice Craft!</div>
+          <script>window.onload = () => { window.print(); };</script>
+        </body>
+      </html>
+    `);
+    win.document.close();
+  };
+
   return (
     <div className="page container">
       <div className="page-header">
@@ -320,7 +393,16 @@ function Orders() {
                       <span className="muted-sm">
                         Payment: {order.paymentMethod.toUpperCase()} ({order.paymentStatus})
                       </span>
-                      <strong>₹{order.total}</strong>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
+                        <button
+                          type="button"
+                          className="btn-link"
+                          onClick={() => printInvoice(order)}
+                        >
+                          Print Bill
+                        </button>
+                        <strong>₹{order.total}</strong>
+                      </div>
                     </div>
                   </div>
                 );
